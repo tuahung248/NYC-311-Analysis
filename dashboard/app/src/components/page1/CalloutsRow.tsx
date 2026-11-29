@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { allBoroughs, allCategories, priorityCallouts } from "@/data";
 import { useFilters } from "@/context/FilterContext";
-import { fmtPct, prettyCategory } from "@/lib/format";
+import { fmtPct, fmtSignedPctOrMultiple, prettyCategory } from "@/lib/format";
 import type { Borough, CalloutFlagId } from "@/types/dashboard";
 
 const ICON: Record<CalloutFlagId, ReactNode> = {
@@ -19,16 +19,29 @@ const ICON: Record<CalloutFlagId, ReactNode> = {
   equity_hotspot: <Scales size={14} weight="bold" />,
 };
 
+// Keep only the callouts with a direct staffing/priority action; the rest
+// (worsening-borough trend, highest-backlog agency) duplicate signal already
+// on this page's KPI row and Priority signals panel, and crowded out the
+// ones below when all five were shown at once.
+const ACTIONABLE_FLAGS: CalloutFlagId[] = [
+  "fastest_growth",
+  "overloaded_agency",
+  "equity_hotspot",
+];
+
 export default function CalloutsRow() {
   const { setCategory, setBorough } = useFilters();
+  const visible = priorityCallouts.filter((c) => ACTIONABLE_FLAGS.includes(c.flag_id));
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-      {priorityCallouts.map((c) => {
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {visible.map((c) => {
         const display =
           c.flag_id === "overloaded_agency"
             ? `×${(c.value / 100).toFixed(1)}`
-            : fmtPct(c.value, 1, false);
+            : c.flag_id === "equity_hotspot"
+              ? fmtSignedPctOrMultiple(c.value, false)
+              : fmtPct(c.value, 1, false);
         const entityClean =
           c.flag_id === "overloaded_agency"
             ? c.entity.replace(/\((.+?)\)/, (_, cat: string) => `(${prettyCategory(cat)})`)

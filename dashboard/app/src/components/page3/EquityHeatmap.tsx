@@ -9,6 +9,25 @@ import {
 import { cn } from "@/lib/cn";
 import type { AnchorMode } from "./EquityLens";
 
+type FixedUnit = "min" | "h" | "d";
+
+// fmtMinutes auto-picks a unit per value (min/h/d), which is fine for a
+// single stat but makes a grid of cells hard to compare at a glance when
+// neighbouring cells land in different units. Pick one unit for the whole
+// table based on its largest value, and format every cell in it.
+function pickFixedUnit(maxMinutes: number): FixedUnit {
+  if (maxMinutes >= 60 * 24) return "d";
+  if (maxMinutes >= 60) return "h";
+  return "min";
+}
+
+function fmtFixedUnit(minutes: number | null, unit: FixedUnit): string {
+  if (minutes === null || Number.isNaN(minutes)) return "—";
+  if (unit === "d") return `${(minutes / (60 * 24)).toFixed(1)} d`;
+  if (unit === "h") return `${(minutes / 60).toFixed(1)} h`;
+  return `${Math.round(minutes)} min`;
+}
+
 interface Props {
   rows: EquityHeatmapRow[];
   allRows: EquityHeatmapRow[];
@@ -122,6 +141,13 @@ export default function EquityHeatmap({
     const hi = numeric.length ? Math.max(...numeric) : 1;
     return { matrix: m, range: [lo, hi] as [number, number] };
   }, [rows, metric, gapField]);
+
+  const timeUnit = useMemo(() => {
+    const all = rows
+      .map((r) => r.median_resolution_minutes)
+      .filter((v): v is number => v !== null && Number.isFinite(v));
+    return pickFixedUnit(all.length ? Math.max(...all) : 0);
+  }, [rows]);
 
   return (
     <div className="overflow-x-auto">

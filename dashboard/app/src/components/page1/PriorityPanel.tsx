@@ -84,11 +84,12 @@ function Sparkline({ series, color }: { series: number[]; color: string }) {
 }
 
 export default function PriorityPanel() {
-  const { setCategory, category } = useFilters();
+  const { setCategory, category, borough } = useFilters();
 
   const trendByCategory = useMemo(() => {
     const totals = new Map<string, Map<string, number>>();
     for (const row of monthlyTrend) {
+      if (borough !== "(All)" && row.borough !== borough) continue;
       const cat = row.operational_category;
       const month = String(row.created_month).slice(0, 10);
       const inner = totals.get(cat) ?? new Map<string, number>();
@@ -105,7 +106,7 @@ export default function PriorityPanel() {
       );
     }
     return out;
-  }, []);
+  }, [borough]);
 
   const allSorted = useMemo(() => {
     return [...prioritySignals].sort((a, b) => {
