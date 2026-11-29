@@ -37,10 +37,10 @@ interface Props {
 
 const QUARTILES: IncomeQuartile[] = ["1", "2", "3", "4"];
 const QUARTILE_LABELS: Record<IncomeQuartile, string> = {
-  "1": "Q1",
+  "1": "Lowest-Income ZIPs",
   "2": "Q2",
   "3": "Q3",
-  "4": "Q4",
+  "4": "Highest-Income ZIPs",
   UNKNOWN: "Unk",
 };
 
@@ -204,7 +204,7 @@ export default function EquityHeatmap({
                         className="inline-flex items-center rounded-sm border border-state-watch/50 bg-[#FCEBC9] px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]"
                         title="Non-monotonic income gradient — Q1 to Q4 medians do not strictly improve. May reflect a single-ZIP quartile bucket."
                       >
-                        non-mono
+                        Mixed pattern
                       </span>
                     )}
                   </div>
@@ -332,7 +332,7 @@ export default function EquityHeatmap({
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-flex items-center rounded-sm border border-state-watch/50 bg-[#FCEBC9] px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]">
-            non-mono
+            Mixed pattern
           </span>
           Q1-&gt;Q4 gradient does not strictly improve
         </span>

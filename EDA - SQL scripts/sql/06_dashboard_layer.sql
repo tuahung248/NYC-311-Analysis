@@ -183,10 +183,10 @@ stats AS (
 zscored AS (
   SELECT
     j.*,
-    GREATEST(LEAST((j.growth_pct      - s.m_growth)  / NULLIF(s.s_growth,  0), 3.0), -3.0) AS growth_z,
-    GREATEST(LEAST((j.backlog_ratio   - s.m_backlog) / NULLIF(s.s_backlog, 0), 3.0), -3.0) AS backlog_z,
-    GREATEST(LEAST((j.delay_pct       - s.m_delay)   / NULLIF(s.s_delay,   0), 3.0), -3.0) AS delay_z,
-    GREATEST(LEAST((j.equity_gap_pct  - s.m_equity)  / NULLIF(s.s_equity,  0), 3.0), -3.0) AS equity_z
+    CASE WHEN j.growth_pct IS NULL OR s.s_growth IS NULL THEN NULL ELSE GREATEST(LEAST((j.growth_pct - s.m_growth) / s.s_growth, 3.0), -3.0) END AS growth_z,
+    CASE WHEN j.backlog_ratio IS NULL OR s.s_backlog IS NULL THEN NULL ELSE GREATEST(LEAST((j.backlog_ratio - s.m_backlog) / s.s_backlog, 3.0), -3.0) END AS backlog_z,
+    CASE WHEN j.delay_pct IS NULL OR s.s_delay IS NULL THEN NULL ELSE GREATEST(LEAST((j.delay_pct - s.m_delay) / s.s_delay, 3.0), -3.0) END AS delay_z,
+    CASE WHEN j.equity_gap_pct IS NULL OR s.s_equity IS NULL THEN NULL ELSE GREATEST(LEAST((j.equity_gap_pct - s.m_equity) / s.s_equity, 3.0), -3.0) END AS equity_z
   FROM joined j
   CROSS JOIN stats s
 ),
@@ -351,11 +351,18 @@ overloaded_agency AS (
 equity_hotspot AS (
   SELECT 'equity_hotspot' AS flag_id,
          'Largest Equity Gap (Q1 vs Q4)' AS label,
-         operational_category AS entity,
-         equity_gap_pct AS value
-  FROM dash_priority_signals
-  WHERE equity_gap_pct IS NOT NULL AND latest_count >= 100
-  ORDER BY equity_gap_pct DESC
+         ps.operational_category AS entity,
+         ps.equity_gap_pct AS value
+  FROM dash_priority_signals ps
+  WHERE ps.equity_gap_pct IS NOT NULL
+    AND ps.latest_count >= 100
+    AND EXISTS (
+      SELECT 1
+      FROM dash_equity_heatmap eh
+      WHERE eh.operational_category = ps.operational_category
+        AND eh.q4_anchor_count >= 250
+    )
+  ORDER BY ps.equity_gap_pct DESC
   LIMIT 1
 )
 SELECT * FROM fastest_growth
@@ -619,3 +626,26 @@ SELECT 'Date coverage end',
        NULL::DOUBLE,
        'INFO',
        (SELECT max_created_ts FROM coverage)::VARCHAR;
+
+-- dash_kpi_by_slice
+CREATE OR REPLACE VIEW dash_kpi_by_slice AS
+SELECT
+  operational_category,
+  borough,
+  COUNT(*)::BIGINT AS total_complaints,
+  COUNT(*) FILTER (WHERE closed_ts IS NOT NULL)::BIGINT AS closed_complaints,
+  COUNT(*) FILTER (WHERE closed_ts IS NULL)::BIGINT AS open_complaints,
+  MEDIAN(resolution_minutes) FILTER (WHERE closed_ts IS NOT NULL) AS median_resolution_minutes,
+  COUNT(*) FILTER (
+    WHERE closed_ts IS NULL
+      AND created_ts >= DATE '2024-01-01'
+      AND created_ts < DATE '2025-01-01'
+  )::BIGINT AS current_open_complaints,
+  COUNT(*) FILTER (
+    WHERE closed_ts IS NULL
+      AND created_ts >= DATE '2023-01-01'
+      AND created_ts < DATE '2024-01-01'
+  )::BIGINT AS prior_open_complaints
+FROM clean_311_categorized
+WHERE operational_category != 'OTHER'
+GROUP BY operational_category, borough;

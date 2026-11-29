@@ -28,6 +28,7 @@ export default function EquityLens() {
     const ranked = prioritySignals
       .filter(
         (r) =>
+          r.equity_gap_pct !== null &&
           r.equity_z !== null &&
           Number.isFinite(r.equity_z) &&
           r.latest_count >= 100,
@@ -104,7 +105,9 @@ export default function EquityLens() {
   }, [rows, anchorMode]);
 
   const anchorLabel =
-    anchorMode === "q4" ? "Q4 within borough" : "City median (fallback)";
+    anchorMode === "q4"
+      ? "Highest-Income ZIPs within borough"
+      : "Citywide typical wait";
   const gapKey: "gap_vs_q4_pct" | "gap_vs_city_pct" =
     anchorMode === "q4" ? "gap_vs_q4_pct" : "gap_vs_city_pct";
 
@@ -115,6 +118,19 @@ export default function EquityLens() {
     );
     return match?.equity_z ?? null;
   }, [effectiveCategory]);
+
+  const boroughSummary = useMemo(() => {
+    const boroughs = ["BRONX", "BROOKLYN", "MANHATTAN", "QUEENS", "STATEN ISLAND"];
+    return boroughs.map((b) => {
+      const q1 = rows.find((r) => r.borough === b && r.income_quartile === "1");
+      const q4 = rows.find((r) => r.borough === b && r.income_quartile === "4");
+      return {
+        borough: b,
+        q1Wait: q1 ? fmtMinutes(q1.median_resolution_minutes) : "—",
+        q4Wait: q4 ? fmtMinutes(q4.median_resolution_minutes) : "—",
+      };
+    });
+  }, [rows]);
 
   return (
     <div className="space-y-5">
@@ -154,7 +170,7 @@ export default function EquityLens() {
           >
             <TabsList>
               <TabsTrigger value="median">Median resolution</TabsTrigger>
-              <TabsTrigger value="gap">Gap vs anchor</TabsTrigger>
+              <TabsTrigger value="gap">Wait-time gap</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -213,6 +229,19 @@ export default function EquityLens() {
           }
           className="lg:col-span-3"
         >
+          <div className="mb-3 rounded-md bg-ink-soft px-3 py-2 text-xs text-ink">
+            <div className="mb-1 font-semibold">
+              Borough Wait-Time Summary (Lowest-Income vs Highest-Income ZIPs)
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
+              {boroughSummary.map((b) => (
+                <span key={b.borough}>
+                  <strong className="text-ink">{prettyCategory(b.borough)}:</strong>{" "}
+                  {b.q1Wait} vs {b.q4Wait}
+                </span>
+              ))}
+            </div>
+          </div>
           <EquityHeatmap
             rows={visibleRows}
             allRows={rows}
@@ -234,7 +263,20 @@ export default function EquityLens() {
                     callouts.worst.q4_anchor_count !== null &&
                     callouts.worst.closed_request_count >=
                       callouts.worst.q4_anchor_count * 10;
-                  return (
+                  const boroughSummary = useMemo(() => {
+    const boroughs = ["BRONX", "BROOKLYN", "MANHATTAN", "QUEENS", "STATEN ISLAND"];
+    return boroughs.map((b) => {
+      const q1 = rows.find((r) => r.borough === b && r.income_quartile === "1");
+      const q4 = rows.find((r) => r.borough === b && r.income_quartile === "4");
+      return {
+        borough: b,
+        q1Wait: q1 ? fmtMinutes(q1.median_resolution_minutes) : "—",
+        q4Wait: q4 ? fmtMinutes(q4.median_resolution_minutes) : "—",
+      };
+    });
+  }, [rows]);
+
+  return (
                     thinAnchor && (
                       <div className="rounded-sm bg-[#FCEBC9] px-2 py-1 text-[11px] text-[#7a5400]">
                         Thin anchor — the highest-income comparison group

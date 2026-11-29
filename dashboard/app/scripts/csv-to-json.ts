@@ -16,7 +16,6 @@ type Extract = {
   out: string;
   numericFields?: string[];
   booleanFields?: string[];
-  dateFields?: string[];
 };
 
 const EXTRACTS: Extract[] = [
@@ -37,7 +36,6 @@ const EXTRACTS: Extract[] = [
       "prior_open_complaints",
       "backlog_growth_pct",
     ],
-    dateFields: ["data_start", "data_end", "generated_at"],
   },
   {
     view: "dash_pareto",
@@ -99,7 +97,6 @@ const EXTRACTS: Extract[] = [
       "monthly_zscore",
     ],
     booleanFields: ["anomaly_flag"],
-    dateFields: ["created_month"],
   },
   {
     view: "dash_agency_benchmark",
@@ -138,9 +135,22 @@ const EXTRACTS: Extract[] = [
     out: "qaSummary.json",
     numericFields: ["value", "threshold"],
   },
+  {
+    view: "dash_kpi_by_slice",
+    csv: "dash_kpi_by_slice.csv",
+    out: "kpiBySlice.json",
+    numericFields: [
+      "total_complaints",
+      "closed_complaints",
+      "open_complaints",
+      "median_resolution_minutes",
+      "current_open_complaints",
+      "prior_open_complaints",
+    ],
+  },
 ];
 
-function parseCSV(raw: string): Row[] {
+export function parseCSV(raw: string): Row[] {
   const rows: string[][] = [];
   let cur: string[] = [];
   let field = "";
@@ -203,7 +213,7 @@ function parseCSV(raw: string): Row[] {
     });
 }
 
-function coerce(rows: Row[], spec: Extract): Row[] {
+export function coerce(rows: Row[], spec: Extract): Row[] {
   const numeric = new Set(spec.numericFields ?? []);
   const bool = new Set(spec.booleanFields ?? []);
 
@@ -280,4 +290,6 @@ function main(): void {
   console.log(`\nWrote ${summary.length} JSON modules to ${OUT_DIR}`);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main();
+}
