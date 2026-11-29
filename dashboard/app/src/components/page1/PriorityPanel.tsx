@@ -255,7 +255,8 @@ export default function PriorityPanel() {
                           {formatDriverMetric(row)}
                         </strong>
                       </span>
-                      {row.growth_pct !== null && (
+                      {row.growth_pct !== null &&
+                        row.primary_driver !== "Growth" && (
                         <>
                           <span>·</span>
                           <span className="font-mono tabular-nums">

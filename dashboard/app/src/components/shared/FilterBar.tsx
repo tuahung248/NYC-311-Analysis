@@ -120,7 +120,7 @@ export default function FilterBar({
           </div>
           <Slider
             min={3}
-            max={10}
+            max={allCategories.length}
             step={1}
             value={[f.topN]}
             onValueChange={([val]) => f.setTopN(val)}

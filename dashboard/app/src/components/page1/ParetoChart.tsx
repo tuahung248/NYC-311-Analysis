@@ -34,6 +34,8 @@ export default function ParetoChart() {
       });
   }, []);
 
+  const visibleData = useMemo(() => data.slice(0, topN), [data, topN]);
+
   const concentration = useMemo(() => {
     const total = data.reduce((acc, r) => acc + r.request_count, 0) || 1;
     const topSum = data
@@ -51,8 +53,8 @@ export default function ParetoChart() {
       <div className="h-[340px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
-            data={data}
-            margin={{ top: 16, right: 56, bottom: 92, left: 8 }}
+            data={visibleData}
+            margin={{ top: 16, right: 16, bottom: 92, left: 8 }}
             onClick={(e) => {
               const payload = (e?.activePayload ?? [])[0]?.payload as
                 | { operational_category?: string }
@@ -99,8 +101,8 @@ export default function ParetoChart() {
               stroke="var(--neutral-muted)"
               strokeDasharray="4 4"
               label={{
-                value: "80%",
-                position: "right",
+                value: "80% cumulative",
+                position: "insideBottomRight",
                 fill: "var(--neutral-muted)",
                 fontSize: 11,
               }}
