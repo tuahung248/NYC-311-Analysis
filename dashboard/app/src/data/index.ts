@@ -36,7 +36,3 @@ export const allBoroughs: string[] = Array.from(
 )
   .filter((b) => b && b !== "UNKNOWN" && b !== "Unspecified")
   .sort();
-
-export const allAgencies: string[] = Array.from(
-  new Set(agencyBenchmark.map((r) => r.agency)),
-).sort();

@@ -160,6 +160,18 @@ export interface EquityHeatmapRow {
   suppression_reason: string | null;
 }
 
+// dash_kpi_by_slice
+export interface KpiSliceRow {
+  operational_category: string;
+  borough: Borough;
+  total_complaints: number;
+  closed_complaints: number;
+  open_complaints: number;
+  median_resolution_minutes: number;
+  current_open_complaints: number;
+  prior_open_complaints: number;
+}
+
 // dash_qa_summary
 export interface QaSummaryRow {
   check_name: string;
@@ -179,6 +191,4 @@ export interface FilterState {
   baselineMode: BaselineMode;
   topN: number;
   minSample: number;
-  dateStart: string;
-  dateEnd: string;
 }
