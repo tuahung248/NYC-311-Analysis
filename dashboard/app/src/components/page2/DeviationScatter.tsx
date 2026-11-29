@@ -66,7 +66,7 @@ export default function DeviationScatter({
             dataKey="median_resolution_minutes"
             type="number"
             tick={{ fontSize: 11, fill: "var(--neutral-text)" }}
-            tickFormatter={(v: number) => fmtMinutes(v)}
+            tickFormatter={(v: number) => (v === 0 ? "0" : fmtMinutes(v))}
             label={{
               value: "Median resolution",
               angle: -90,

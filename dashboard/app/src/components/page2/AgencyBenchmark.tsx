@@ -31,14 +31,17 @@ export default function AgencyBenchmark() {
     return agencyBenchmark[0]?.operational_category ?? "(All)";
   }, [category]);
 
-  const rows = useMemo(() => {
+  const categoryRows = useMemo(() => {
     return agencyBenchmark.filter((r) => {
       if (effectiveCategory !== "(All)" && r.operational_category !== effectiveCategory)
         return false;
-      if (r.closed_request_count < minSample) return false;
       return true;
     });
-  }, [effectiveCategory, minSample]);
+  }, [effectiveCategory]);
+
+  const rows = useMemo(() => {
+    return categoryRows.filter((r) => r.closed_request_count >= minSample);
+  }, [categoryRows, minSample]);
 
   const baseline = useMemo(() => {
     if (baselineMode === "City Median") {
@@ -187,13 +190,15 @@ export default function AgencyBenchmark() {
           baselineMode: true,
           minSample: true,
         }}
+        minSampleMax={20000}
+        minSampleStep={250}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Tabs defaultValue="chart" className="lg:col-span-3">
           <Card
             title="Ranked benchmark"
-            subtitle={`Agencies sorted by median resolution · ${rows.length} agencies meet n ≥ ${minSample}`}
+            subtitle={`Agencies sorted by median resolution · ${rows.length} of ${categoryRows.length} agencies meet n ≥ ${minSample}`}
             toolbar={
               <TabsList>
                 <TabsTrigger value="chart">Chart</TabsTrigger>

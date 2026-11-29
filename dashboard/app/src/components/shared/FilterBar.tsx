@@ -19,10 +19,17 @@ interface Props {
     minSample?: boolean;
     topN?: boolean;
   };
+  minSampleMax?: number;
+  minSampleStep?: number;
   className?: string;
 }
 
-export default function FilterBar({ show, className }: Props) {
+export default function FilterBar({
+  show,
+  minSampleMax = 1000,
+  minSampleStep = 50,
+  className,
+}: Props) {
   const f = useFilters();
   const visible = {
     category: show?.category ?? true,
@@ -132,8 +139,8 @@ export default function FilterBar({ show, className }: Props) {
           </div>
           <Slider
             min={50}
-            max={1000}
-            step={50}
+            max={minSampleMax}
+            step={minSampleStep}
             value={[f.minSample]}
             onValueChange={([val]) => f.setMinSample(val)}
             aria-label="Minimum sample size"

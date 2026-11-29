@@ -37,6 +37,11 @@ const DEFAULT_VISIBLE = 15;
 export default function RankedBarChart({ rows, baselineLabel, baselineValue }: Props) {
   const [expanded, setExpanded] = useState(false);
 
+  const singleCategory = useMemo(
+    () => new Set(rows.map((r) => r.operational_category)).size <= 1,
+    [rows],
+  );
+
   const data = useMemo(() => {
     return [...rows]
       // Slowest first — this is a "where's the problem" chart, so the row
@@ -48,16 +53,19 @@ export default function RankedBarChart({ rows, baselineLabel, baselineValue }: P
       .map((row) => {
         const dohmh = isDohmh(row.agency);
         const categoryTag = prettyCategory(row.operational_category);
-        const baseLabel = row.is_low_sample
-          ? `${row.agency} · ${categoryTag} (low n)`
+        const namePart = singleCategory
+          ? row.agency
           : `${row.agency} · ${categoryTag}`;
+        const baseLabel = row.is_low_sample
+          ? `${namePart} (low n)`
+          : namePart;
         return {
           ...row,
           is_dohmh: dohmh,
           label: dohmh ? `${baseLabel} \u26A0` : baseLabel,
         };
       });
-  }, [rows]);
+  }, [rows, singleCategory]);
 
   const axisStats = useMemo(() => {
     const eligible = data.filter((d) => !d.is_low_sample && !d.is_dohmh);
@@ -118,9 +126,9 @@ export default function RankedBarChart({ rows, baselineLabel, baselineValue }: P
         muted.
       </div>
       {axisStats.truncated && (
-        <div className="rounded-md border border-state-watch/40 bg-[#FFF8EA] px-3 py-2 text-[11px] text-[#7a5400]">
-          Axis is capped to keep bars readable in <code>(All)</code> view.
-          Outlier rows are clipped visually; hover tooltips show true medians.
+        <div className="rounded-md border border-state-watch/40 bg-[#FFF8EA] px-3 py-2 text-[11px] text-[#7a5400] dark:bg-state-watch/15 dark:text-[#ffd57e]">
+          Axis is capped to keep bars readable. Outlier rows are clipped
+          visually; hover tooltips show true medians.
         </div>
       )}
       <div style={{ height: chartHeight }} className="w-full">
@@ -128,19 +136,19 @@ export default function RankedBarChart({ rows, baselineLabel, baselineValue }: P
           <BarChart
             data={visibleData}
             layout="vertical"
-            margin={{ top: 8, right: 24, bottom: 8, left: 60 }}
+            margin={{ top: 26, right: 24, bottom: 8, left: 8 }}
           >
             <CartesianGrid stroke="var(--neutral-grid)" strokeDasharray="3 3" horizontal={false} />
             <XAxis
               type="number"
               domain={[0, axisStats.axisMax]}
               tick={{ fontSize: 11, fill: "var(--neutral-text)" }}
-              tickFormatter={(v: number) => fmtMinutes(v)}
+              tickFormatter={(v: number) => (v === 0 ? "0" : fmtMinutes(v))}
             />
             <YAxis
               type="category"
               dataKey="label"
-              width={200}
+              width={singleCategory ? 96 : 200}
               tick={{ fontSize: 11, fill: "var(--neutral-text)" }}
             />
             <ReferenceLine
@@ -148,10 +156,10 @@ export default function RankedBarChart({ rows, baselineLabel, baselineValue }: P
               stroke="var(--neutral-text)"
               strokeDasharray="4 4"
               label={{
-                value: baselineLabel.replace(/\s*\(.+\)\s*$/, ""),
+                value: "Median",
                 fill: "var(--neutral-text)",
                 fontSize: 11,
-                position: "insideTopRight",
+                position: "top",
               }}
             />
             <Tooltip
