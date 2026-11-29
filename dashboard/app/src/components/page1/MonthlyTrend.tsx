@@ -153,7 +153,7 @@ export default function MonthlyTrend() {
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null;
                 return (
-                  <div className="rounded-md border border-ink-grid bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-ink-grid bg-surface px-3 py-2 text-xs shadow-lg">
                     <div className="font-semibold text-ink">
                       {fmtMonth(String(label))}
                     </div>
@@ -162,13 +162,15 @@ export default function MonthlyTrend() {
                       .map((p) => (
                         <div
                           key={p.dataKey}
-                          className="flex items-center gap-2 text-ink-muted"
+                          className="flex items-center gap-2 font-mono tabular-nums text-ink-muted"
                         >
                           <span
                             className="inline-block h-2 w-2 rounded-full"
                             style={{ background: p.color }}
                           />
-                          {prettyCategory(String(p.dataKey))}:{" "}
+                          <span className="font-sans">
+                            {prettyCategory(String(p.dataKey))}:
+                          </span>{" "}
                           {fmtCount(p.value as number)}
                         </div>
                       ))}

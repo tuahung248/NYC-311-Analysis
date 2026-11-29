@@ -1,3 +1,4 @@
+import { Warning } from "@phosphor-icons/react";
 import {
   CartesianGrid,
   ReferenceLine,
@@ -92,32 +93,32 @@ export default function DeviationScatter({
               if (!active || !payload || payload.length === 0) return null;
               const r = payload[0].payload as (typeof data)[number];
               return (
-                <div className="rounded-md border border-ink-grid bg-white px-3 py-2 text-xs shadow-md">
-                  <div className="font-semibold text-ink">
-                    {r.agency}
+                <div className="rounded-lg border border-ink-grid bg-surface px-3 py-2 text-xs shadow-lg">
+                  <div className="flex items-center gap-1 font-semibold text-ink">
+                    <span>{r.agency}</span>
                     {r.is_dohmh && (
-                      <span
-                        aria-hidden
-                        className="ml-1 text-[#7a5400]"
-                        title="DOHMH data-quality caveat"
-                      >
-                        &#9888;
-                      </span>
-                    )}{" "}
-                    · {r.operational_category}
+                      <Warning
+                        size={12}
+                        weight="fill"
+                        className="text-state-watch"
+                        aria-label="DOHMH data-quality caveat"
+                      />
+                    )}
+                    <span>· {r.operational_category}</span>
                   </div>
-                  <div className="text-ink-muted">
+                  <div className="font-mono tabular-nums text-ink-muted">
                     Median: {fmtMinutes(r.median_resolution_minutes)}
                   </div>
-                  <div className="text-ink-muted">
+                  <div className="font-mono tabular-nums text-ink-muted">
                     Closed: {fmtCount(r.closed_request_count)}
                   </div>
                   <div className="text-ink-muted">
                     Confidence: {r.confidence_label}
                   </div>
                   {r.is_dohmh && (
-                    <div className="mt-1 rounded-sm bg-[#FCEBC9] px-1.5 py-0.5 text-[10px] font-semibold text-[#7a5400]">
-                      &#9888; DOHMH data-quality caveat
+                    <div className="mt-1 inline-flex items-center gap-1 rounded-sm bg-[#FCEBC9] px-1.5 py-0.5 text-[10px] font-semibold text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]">
+                      <Warning size={11} weight="fill" />
+                      DOHMH data-quality caveat
                     </div>
                   )}
                 </div>

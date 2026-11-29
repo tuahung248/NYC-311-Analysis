@@ -3,10 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --neutral-text: #1f1f1f;
-  --neutral-grid: #d9d9d9;
-  --neutral-muted: #8c8c8c;
-  --neutral-soft: #f4f4f5;
+  --bg-canvas: #f8f9fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+
+  --neutral-text: #0f172a;
+  --neutral-grid: #e2e8f0;
+  --neutral-muted: #64748b;
+  --neutral-soft: #f1f5f9;
 
   --accent-blue: #0072b2;
   --accent-orange: #e69f00;
@@ -14,12 +21,32 @@
   --state-stable: #56b4e9;
   --state-watch: #e69f00;
   --state-critical: #d55e00;
-  --state-insufficient: #999999;
+  --state-insufficient: #94a3b8;
 
   --equity-fast: #0072b2;
   --equity-slow: #d55e00;
 
   color-scheme: light;
+}
+
+html.dark {
+  --bg-canvas: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --border-subtle: #273449;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+
+  --neutral-text: #f8fafc;
+  --neutral-grid: #273449;
+  --neutral-muted: #94a3b8;
+  --neutral-soft: #1e293b;
+
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -30,12 +57,16 @@ body,
 
 body {
   margin: 0;
-  background: #fafafa;
-  color: var(--neutral-text);
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Recharts axis defaults to satisfy 11px tick / 12px label minimums */
@@ -57,7 +88,7 @@ body {
   height: 10px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #d9d9d9;
+  background: var(--border-subtle);
   border-radius: 8px;
 }
 *::-webkit-scrollbar-track {
@@ -66,13 +97,13 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-lg border border-ink-grid bg-white shadow-sm;
+    @apply rounded-xl border border-ink-grid bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors duration-150;
   }
   .card-header {
     @apply flex items-center justify-between border-b border-ink-grid px-4 py-3;
   }
   .card-title {
-    @apply text-sm font-semibold tracking-wide text-ink;
+    @apply text-sm font-semibold tracking-tight text-ink;
   }
   .card-subtle {
     @apply text-xs text-ink-muted;
@@ -85,13 +116,23 @@ body {
 /* Print/PDF rendering safety net.
  * Recharts <ResponsiveContainer> measures its parent at mount time and can
  * collapse to 0x0 when the page is rasterised by a headless browser or print
- * engine that never paints the live viewport. The bar chart on Page 2 was
- * silently disappearing in PDF exports for that reason. Forcing a minimum
- * height on the recharts wrappers keeps the chart visible even when the
- * container reports height: 0 at print time. */
+ * engine that never paints the live viewport. */
 @media print {
+  :root,
+  html.dark {
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f5f9;
+    --border-subtle: #d9d9d9;
+    --text-primary: #0f172a;
+    --text-muted: #475569;
+    --neutral-text: #0f172a;
+    --neutral-grid: #d9d9d9;
+    color-scheme: light;
+  }
   body {
     background: #ffffff;
+    color: #0f172a;
   }
   .recharts-responsive-container,
   .recharts-wrapper {

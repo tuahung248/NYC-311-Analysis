@@ -1,35 +1,41 @@
+import type { ReactNode } from "react";
+import {
+  CheckCircle,
+  CircleDashed,
+  CircleHalf,
+  MinusCircle,
+  SealCheck,
+  Warning,
+  WarningOctagon,
+} from "@phosphor-icons/react";
 import type { PriorityState, ConfidenceLabel } from "@/types/dashboard";
 
 const STATE_STYLES: Record<
   PriorityState,
-  { bg: string; fg: string; border: string; glyph: string; label: string }
+  { classes: string; icon: ReactNode; label: string }
 > = {
   Critical: {
-    bg: "bg-[#FBE4D6]",
-    fg: "text-[#7a3300]",
-    border: "border-state-critical",
-    glyph: "▲",
+    classes:
+      "border-state-critical/40 bg-[#FBE4D6] text-[#7a3300] dark:bg-state-critical/20 dark:text-[#ffb48a]",
+    icon: <WarningOctagon size={13} weight="fill" />,
     label: "Critical",
   },
   Watch: {
-    bg: "bg-[#FCEBC9]",
-    fg: "text-[#7a5400]",
-    border: "border-state-watch",
-    glyph: "◆",
+    classes:
+      "border-state-watch/40 bg-[#FCEBC9] text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]",
+    icon: <Warning size={13} weight="fill" />,
     label: "Watch",
   },
   Stable: {
-    bg: "bg-[#DCEFFA]",
-    fg: "text-[#013a5b]",
-    border: "border-state-stable",
-    glyph: "■",
+    classes:
+      "border-state-stable/40 bg-[#DCEFFA] text-[#013a5b] dark:bg-state-stable/20 dark:text-[#8fd3f7]",
+    icon: <CheckCircle size={13} weight="fill" />,
     label: "Stable",
   },
   "Insufficient Data": {
-    bg: "bg-[#EDEDED]",
-    fg: "text-ink-muted",
-    border: "border-state-insufficient",
-    glyph: "○",
+    classes:
+      "border-state-insufficient/40 bg-ink-soft text-ink-muted",
+    icon: <MinusCircle size={13} weight="regular" />,
     label: "Insufficient",
   },
 };
@@ -38,11 +44,11 @@ export function StatusBadge({ state }: { state: PriorityState }) {
   const cfg = STATE_STYLES[state];
   return (
     <span
-      className={`pill ${cfg.bg} ${cfg.fg} ${cfg.border}`}
+      className={`pill ${cfg.classes}`}
       role="status"
       aria-label={`Priority state: ${cfg.label}`}
     >
-      <span aria-hidden>{cfg.glyph}</span>
+      <span aria-hidden>{cfg.icon}</span>
       {cfg.label}
     </span>
   );
@@ -50,30 +56,29 @@ export function StatusBadge({ state }: { state: PriorityState }) {
 
 const CONFIDENCE_STYLES: Record<
   ConfidenceLabel,
-  { bg: string; fg: string; glyph: string }
+  { classes: string; icon: ReactNode }
 > = {
   "High confidence": {
-    bg: "bg-[#E2F1F9]",
-    fg: "text-[#013a5b]",
-    glyph: "●",
+    classes:
+      "bg-[#E2F1F9] text-[#013a5b] dark:bg-state-stable/20 dark:text-[#8fd3f7]",
+    icon: <SealCheck size={13} weight="fill" />,
   },
   "Moderate confidence": {
-    bg: "bg-[#FCEBC9]",
-    fg: "text-[#7a5400]",
-    glyph: "◐",
+    classes:
+      "bg-[#FCEBC9] text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]",
+    icon: <CircleHalf size={13} weight="fill" />,
   },
   "Low confidence": {
-    bg: "bg-[#EDEDED]",
-    fg: "text-ink-muted",
-    glyph: "○",
+    classes: "bg-ink-soft text-ink-muted",
+    icon: <CircleDashed size={13} weight="regular" />,
   },
 };
 
 export function ConfidencePill({ label }: { label: ConfidenceLabel }) {
   const cfg = CONFIDENCE_STYLES[label] ?? CONFIDENCE_STYLES["Low confidence"];
   return (
-    <span className={`pill border-transparent ${cfg.bg} ${cfg.fg}`}>
-      <span aria-hidden>{cfg.glyph}</span>
+    <span className={`pill border-transparent ${cfg.classes}`}>
+      <span aria-hidden>{cfg.icon}</span>
       {label}
     </span>
   );

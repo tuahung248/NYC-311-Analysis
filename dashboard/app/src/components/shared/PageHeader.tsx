@@ -20,7 +20,12 @@ export default function PageHeader({
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
             {eyebrow}
           </div>
-          <h1 className="text-2xl font-bold leading-tight text-ink">{title}</h1>
+          <h1
+            className="text-2xl font-bold tracking-tight leading-tight text-ink"
+            style={{ textWrap: "balance" }}
+          >
+            {title}
+          </h1>
           {description && (
             <p className="mt-1 max-w-3xl text-sm text-ink-muted">
               {description}

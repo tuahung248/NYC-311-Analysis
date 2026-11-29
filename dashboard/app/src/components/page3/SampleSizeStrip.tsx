@@ -34,7 +34,7 @@ export default function SampleSizeStrip({ rows, minSample }: Props) {
           };
         });
         return (
-          <div key={b} className="rounded-md border border-ink-grid bg-white p-3">
+          <div key={b} className="rounded-lg border border-ink-grid bg-surface p-3">
             <div className="mb-1 text-xs font-semibold text-ink">{b}</div>
             <div className="h-24 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -61,10 +61,10 @@ export default function SampleSizeStrip({ rows, minSample }: Props) {
                         return null;
                       const r = payload[0].payload as (typeof data)[number];
                       return (
-                        <div className="rounded-md border border-ink-grid bg-white px-2 py-1 text-xs shadow-md">
+                        <div className="rounded-lg border border-ink-grid bg-surface px-2.5 py-1.5 font-mono text-xs tabular-nums shadow-lg">
                           {b} · {r.quartile}: {fmtCount(r.count)} closed
                           {r.isLow && (
-                            <div className="text-[10px] text-state-watch">
+                            <div className="font-sans text-[10px] text-state-watch">
                               Below n = {minSample}
                             </div>
                           )}

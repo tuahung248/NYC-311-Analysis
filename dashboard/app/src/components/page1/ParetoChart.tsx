@@ -100,21 +100,21 @@ export default function ParetoChart() {
               }}
             />
             <Tooltip
-              cursor={{ fill: "rgba(0,0,0,0.04)" }}
+              cursor={{ fill: "rgba(148,163,184,0.12)" }}
               content={({ active, payload }) => {
                 if (!active || !payload || payload.length === 0) return null;
                 const r = payload[0].payload as (typeof data)[number];
                 return (
-                  <div className="rounded-md border border-ink-grid bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-ink-grid bg-surface px-3 py-2 text-xs shadow-lg">
                     <div className="font-semibold text-ink">{r.short}</div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       Volume: {fmtCount(r.request_count)} (
                       {fmtPct(r.pct_of_total, 1, true)})
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       Cumulative: {fmtPct(r.cumulative_pct, 1, true)}
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       Closed: {fmtCount(r.closed_count)} &middot; Open:{" "}
                       {fmtCount(r.open_count)}
                     </div>

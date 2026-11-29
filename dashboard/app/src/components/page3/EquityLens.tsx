@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
+import { Info, Warning } from "@phosphor-icons/react";
 import Card from "@/components/shared/Card";
 import FilterBar from "@/components/shared/FilterBar";
 import PageHeader from "@/components/shared/PageHeader";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { equityHeatmap, prioritySignals } from "@/data";
 import { useFilters } from "@/context/FilterContext";
 import {
@@ -120,11 +122,14 @@ export default function EquityLens() {
         title="Are residents getting equally fast service?"
         description="Borough × ZIP-level income quartile, anchored to Q4 (highest-income) within each (borough, category). Switch the anchor to City median for boroughs whose Q4 is missing or thin."
         ribbon={
-          <div className="rounded-md border border-state-critical/40 bg-[#FBE4D6] px-3 py-2 text-xs text-[#7a3300]">
-            <strong>Under-reporting bias caveat:</strong> low-income and
-            minority neighbourhoods file fewer 311 requests despite higher
-            objective need. Treat geographic hotspots as a floor on the gap,
-            not a ceiling.
+          <div className="flex items-start gap-2 rounded-lg border border-state-critical/40 bg-[#FBE4D6] px-3 py-2 text-xs text-[#7a3300] dark:bg-state-critical/15 dark:text-[#ffb48a]">
+            <Warning size={15} weight="fill" className="mt-0.5 shrink-0" />
+            <span>
+              <strong>Under-reporting bias caveat:</strong> low-income and
+              minority neighbourhoods file fewer 311 requests despite higher
+              objective need. Treat geographic hotspots as a floor on the gap,
+              not a ceiling.
+            </span>
           </div>
         }
       />
@@ -137,88 +142,63 @@ export default function EquityLens() {
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-ink-grid bg-white p-3">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-ink-grid bg-surface p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center gap-2.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             Cell metric
           </span>
-          <div
-            role="tablist"
-            aria-label="Heatmap metric"
-            className="inline-flex overflow-hidden rounded-md border border-ink-grid"
+          <Tabs
+            value={metric}
+            onValueChange={(v) => setMetric(v as "median" | "gap")}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={metric === "median"}
-              onClick={() => setMetric("median")}
-              className={`px-3 py-2 text-sm ${metric === "median" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink-soft"}`}
-            >
-              Median resolution
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={metric === "gap"}
-              onClick={() => setMetric("gap")}
-              className={`px-3 py-2 text-sm ${metric === "gap" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink-soft"}`}
-            >
-              Gap vs anchor
-            </button>
-          </div>
+            <TabsList>
+              <TabsTrigger value="median">Median resolution</TabsTrigger>
+              <TabsTrigger value="gap">Gap vs anchor</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+        <div className="flex items-center gap-2.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             Anchor
           </span>
-          <div
-            role="tablist"
-            aria-label="Equity anchor mode"
-            className="inline-flex overflow-hidden rounded-md border border-ink-grid"
+          <Tabs
+            value={anchorMode}
+            onValueChange={(v) => setAnchorMode(v as AnchorMode)}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={anchorMode === "q4"}
-              onClick={() => setAnchorMode("q4")}
-              className={`px-3 py-2 text-sm ${anchorMode === "q4" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink-soft"}`}
-              title="Compare each cell to its borough's Q4 (highest-income) cell. Boroughs without a Q4 anchor of n>=100 fall out of the gap view."
-            >
-              Q4 within borough
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={anchorMode === "city"}
-              onClick={() => setAnchorMode("city")}
-              className={`px-3 py-2 text-sm ${anchorMode === "city" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink-soft"}`}
-              title="Compare each cell to the citywide median for the same operational category. Use as a fallback when Q4 is missing."
-            >
-              City median (fallback)
-            </button>
-          </div>
+            <TabsList>
+              <TabsTrigger value="q4">Q4 within borough</TabsTrigger>
+              <TabsTrigger value="city">City median (fallback)</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
       {category === "(All)" && effectiveCategory && (
-        <div className="rounded-md border border-state-stable/40 bg-[#E2F1F9] px-3 py-2 text-xs text-[#013a5b]">
-          No category selected — defaulting to highest equity-z:{" "}
-          <strong>{prettyCategory(effectiveCategory)}</strong>
-          {equityZForChosen !== null && (
-            <>
-              {" "}
-              (equity_z = <strong>{equityZForChosen.toFixed(2)}</strong>)
-            </>
-          )}
-          . This default surfaces the largest equity signal first rather than
-          the highest-volume category.{" "}
-          <button
-            type="button"
-            onClick={() => setCategory(effectiveCategory)}
-            className="underline"
-          >
-            Lock this selection
-          </button>
+        <div className="flex items-start gap-2 rounded-lg border border-state-stable/40 bg-[#E2F1F9] px-3 py-2 text-xs text-[#013a5b] dark:bg-state-stable/15 dark:text-[#8fd3f7]">
+          <Info size={15} weight="fill" className="mt-0.5 shrink-0" />
+          <span>
+            No category selected — defaulting to highest equity-z:{" "}
+            <strong>{prettyCategory(effectiveCategory)}</strong>
+            {equityZForChosen !== null && (
+              <>
+                {" "}
+                (equity_z ={" "}
+                <strong className="font-mono tabular-nums">
+                  {equityZForChosen.toFixed(2)}
+                </strong>
+                )
+              </>
+            )}
+            . This default surfaces the largest equity signal first rather than
+            the highest-volume category.{" "}
+            <button
+              type="button"
+              onClick={() => setCategory(effectiveCategory)}
+              className="font-semibold underline"
+            >
+              Lock this selection
+            </button>
+          </span>
         </div>
       )}
 

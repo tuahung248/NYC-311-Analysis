@@ -1,16 +1,20 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        // Okabe-Ito palette + neutrals (see dashboard/build/07_accessibility.md)
+        canvas: "var(--bg-canvas)",
+        surface: "var(--bg-surface)",
+        subtle: "var(--bg-subtle)",
+        // Okabe-Ito palette + semantic neutrals
         ink: {
-          DEFAULT: "#1F1F1F",
-          muted: "#8C8C8C",
-          grid: "#D9D9D9",
-          soft: "#F4F4F5",
+          DEFAULT: "var(--text-primary)",
+          muted: "var(--text-muted)",
+          grid: "var(--border-subtle)",
+          soft: "var(--bg-subtle)",
         },
         accent: {
           blue: "#0072B2",
@@ -20,7 +24,7 @@ const config: Config = {
           stable: "#56B4E9",
           watch: "#E69F00",
           critical: "#D55E00",
-          insufficient: "#999999",
+          insufficient: "#94A3B8",
         },
         equity: {
           fast: "#0072B2",
@@ -29,13 +33,20 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          "Inter",
+          "Plus Jakarta Sans",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
           "Segoe UI",
           "Roboto",
           "sans-serif",
+        ],
+        mono: [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace",
         ],
       },
       fontSize: {

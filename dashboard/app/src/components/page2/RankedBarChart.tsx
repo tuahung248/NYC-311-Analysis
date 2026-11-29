@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Warning } from "@phosphor-icons/react";
 import {
   Bar,
   BarChart,
@@ -148,28 +149,29 @@ export default function RankedBarChart({ rows, baselineLabel, baselineValue }: P
                 if (!active || !payload || payload.length === 0) return null;
                 const r = payload[0].payload as (typeof data)[number];
                 return (
-                  <div className="rounded-md border border-ink-grid bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-ink-grid bg-surface px-3 py-2 text-xs shadow-lg">
                     <div className="font-semibold text-ink">
                       {r.agency} · {r.operational_category}
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       Median: {fmtMinutes(r.median_resolution_minutes)}
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       Closed: {fmtCount(r.closed_request_count)}
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       vs Category: {fmtSignedPct(r.category_deviation_pct)}
                     </div>
-                    <div className="text-ink-muted">
+                    <div className="font-mono tabular-nums text-ink-muted">
                       vs City: {fmtSignedPct(r.city_deviation_pct)}
                     </div>
                     <div className="mt-1 text-[10px] italic text-ink-muted">
                       Band: {r.percentile_band} · {r.confidence_label}
                     </div>
                     {r.is_dohmh && (
-                      <div className="mt-1 rounded-sm bg-[#FCEBC9] px-1.5 py-0.5 text-[10px] font-semibold text-[#7a5400]">
-                        &#9888; DOHMH data-quality caveat
+                      <div className="mt-1 inline-flex items-center gap-1 rounded-sm bg-[#FCEBC9] px-1.5 py-0.5 text-[10px] font-semibold text-[#7a5400] dark:bg-state-watch/20 dark:text-[#ffd57e]">
+                        <Warning size={11} weight="fill" />
+                        DOHMH data-quality caveat
                       </div>
                     )}
                   </div>
@@ -221,7 +223,7 @@ function Legend() {
         className="inline-flex items-center gap-1"
         title="DOHMH resolution data is known to be inconsistent in this dataset family."
       >
-        <span aria-hidden className="text-[#7a5400]">&#9888;</span>
+        <Warning size={13} weight="fill" className="text-state-watch" aria-hidden />
         DOHMH caveat
       </span>
     </div>

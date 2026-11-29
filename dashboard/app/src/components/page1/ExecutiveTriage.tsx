@@ -1,3 +1,4 @@
+import { CheckCircle, Clock, Files, Stack } from "@phosphor-icons/react";
 import KpiCard from "@/components/layout/KpiCard";
 import Card from "@/components/shared/Card";
 import FilterBar from "@/components/shared/FilterBar";
@@ -35,17 +36,20 @@ export default function ExecutiveTriage() {
           label="Total complaints"
           value={fmtCompact(kpi.total_complaints)}
           sublabel={`across ${kpi.category_count} categories`}
+          icon={<Files size={16} weight="duotone" />}
         />
         <KpiCard
           label="Median resolution"
           value={fmtHours(kpi.median_resolution_hours)}
           sublabel="city-wide median (skewed-safe)"
+          icon={<Clock size={16} weight="duotone" />}
         />
         <KpiCard
           label="Closure rate"
           value={fmtPct(kpi.closure_rate)}
           sublabel="closed ÷ total"
           emphasize="good"
+          icon={<CheckCircle size={16} weight="duotone" />}
         />
         <KpiCard
           label="Open backlog"
@@ -54,6 +58,7 @@ export default function ExecutiveTriage() {
           trendLabel={fmtSignedPct(kpi.backlog_growth_pct)}
           sublabel="vs prior period"
           emphasize={kpi.backlog_growth_pct && kpi.backlog_growth_pct > 0 ? "bad" : "neutral"}
+          icon={<Stack size={16} weight="duotone" />}
         />
       </section>
 

@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 import { monthlyTrend, prioritySignals } from "@/data";
 import { useFilters } from "@/context/FilterContext";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { fmtSignedPct, prettyCategory } from "@/lib/format";
-import type { PriorityState } from "@/types/dashboard";
+import DataTable from "@/components/ui/DataTable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { fmtPct, fmtSignedPct, prettyCategory } from "@/lib/format";
+import type { PrioritySignalRow, PriorityState } from "@/types/dashboard";
 
 const STATE_RANK: Record<PriorityState, number> = {
   Critical: 0,
@@ -16,24 +19,20 @@ const TREND_TONE: Record<PriorityState, string> = {
   Critical: "#D55E00",
   Watch: "#E69F00",
   Stable: "#56B4E9",
-  "Insufficient Data": "#999999",
+  "Insufficient Data": "#94A3B8",
 };
 
 const SPARK_WIDTH = 88;
-const SPARK_HEIGHT = 22;
+const SPARK_HEIGHT = 24;
 const TREND_MONTHS = 12;
 
-interface SparklineProps {
-  series: number[];
-  color: string;
-}
-
-function Sparkline({ series, color }: SparklineProps) {
+function Sparkline({ series, color }: { series: number[]; color: string }) {
+  const gradId = useId();
   if (series.length < 2) {
     return (
       <div
         aria-hidden
-        className="flex items-center justify-center text-[9px] text-ink-muted"
+        className="flex items-center justify-center font-mono text-[9px] text-ink-muted"
         style={{ width: SPARK_WIDTH, height: SPARK_HEIGHT }}
       >
         n/a
@@ -43,17 +42,19 @@ function Sparkline({ series, color }: SparklineProps) {
   const lo = Math.min(...series);
   const hi = Math.max(...series);
   const span = hi - lo || 1;
+  const pad = 2;
+  const innerH = SPARK_HEIGHT - pad * 2;
   const stepX = SPARK_WIDTH / (series.length - 1);
-  const points = series
-    .map((v, i) => {
-      const x = i * stepX;
-      const y = SPARK_HEIGHT - ((v - lo) / span) * SPARK_HEIGHT;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  const lastX = (series.length - 1) * stepX;
-  const lastY =
-    SPARK_HEIGHT - ((series[series.length - 1] - lo) / span) * SPARK_HEIGHT;
+  const coords = series.map((v, i) => ({
+    x: i * stepX,
+    y: pad + innerH - ((v - lo) / span) * innerH,
+  }));
+  const points = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const areaPath = `M ${coords[0].x.toFixed(1)},${SPARK_HEIGHT} L ${coords
+    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(" L ")} L ${coords[coords.length - 1].x.toFixed(1)},${SPARK_HEIGHT} Z`;
+  const last = coords[coords.length - 1];
+
   return (
     <svg
       width={SPARK_WIDTH}
@@ -62,15 +63,22 @@ function Sparkline({ series, color }: SparklineProps) {
       role="img"
       aria-label={`Last ${series.length} months trend`}
     >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
+          <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${gradId})`} />
       <polyline
         points={points}
         fill="none"
         stroke={color}
-        strokeWidth={1.5}
+        strokeWidth={1.6}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={lastX} cy={lastY} r={2} fill={color} />
+      <circle cx={last.x} cy={last.y} r={2.2} fill={color} />
     </svg>
   );
 }
@@ -99,70 +107,171 @@ export default function PriorityPanel() {
     return out;
   }, []);
 
-  const ranked = useMemo(() => {
-    return [...prioritySignals]
-      .sort((a, b) => {
-        const sa = STATE_RANK[a.priority_state] ?? 9;
-        const sb = STATE_RANK[b.priority_state] ?? 9;
-        if (sa !== sb) return sa - sb;
-        return (b.priority_score ?? -Infinity) - (a.priority_score ?? -Infinity);
-      })
-      .slice(0, 8);
+  const allSorted = useMemo(() => {
+    return [...prioritySignals].sort((a, b) => {
+      const sa = STATE_RANK[a.priority_state] ?? 9;
+      const sb = STATE_RANK[b.priority_state] ?? 9;
+      if (sa !== sb) return sa - sb;
+      return (b.priority_score ?? -Infinity) - (a.priority_score ?? -Infinity);
+    });
   }, []);
 
+  const topEight = useMemo(() => allSorted.slice(0, 8), [allSorted]);
+
+  const columns = useMemo<ColumnDef<PrioritySignalRow, unknown>[]>(
+    () => [
+      {
+        accessorKey: "operational_category",
+        header: "Category",
+        cell: ({ row }) => (
+          <span className="font-medium text-ink">
+            {prettyCategory(row.original.operational_category)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "priority_state",
+        header: "State",
+        cell: ({ row }) => <StatusBadge state={row.original.priority_state} />,
+      },
+      {
+        accessorKey: "priority_score",
+        header: "Score",
+        cell: ({ row }) => (
+          <span className="font-mono">
+            {row.original.priority_score?.toFixed(2) ?? "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "growth_pct",
+        header: "YoY %",
+        cell: ({ row }) => (
+          <span className="font-mono">
+            {fmtSignedPct(row.original.growth_pct)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "backlog_ratio",
+        header: "Backlog",
+        cell: ({ row }) => (
+          <span className="font-mono">
+            {fmtPct(row.original.backlog_ratio)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "delay_pct",
+        header: "Delay %",
+        cell: ({ row }) => (
+          <span className="font-mono">
+            {fmtSignedPct(row.original.delay_pct)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "primary_driver",
+        header: "Driver",
+        cell: ({ row }) => (
+          <span className="text-ink-muted">
+            {row.original.primary_driver ?? "—"}
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
+
   return (
-    <ul className="divide-y divide-ink-grid">
-      {ranked.map((row) => {
-        const selected = category === row.operational_category;
-        const series = trendByCategory.get(row.operational_category) ?? [];
-        const tone = TREND_TONE[row.priority_state] ?? "#56B4E9";
-        return (
-          <li key={row.operational_category}>
-            <button
-              type="button"
-              onClick={() =>
-                setCategory(selected ? "(All)" : row.operational_category)
-              }
-              aria-pressed={selected}
-              className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors ${
-                selected ? "bg-ink-soft" : "hover:bg-ink-soft/60"
-              }`}
-              title={`Score ${row.priority_score?.toFixed(2) ?? "n/a"} | Driver: ${row.primary_driver ?? "n/a"} | Trend: last ${series.length} months`}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-ink">
-                  {prettyCategory(row.operational_category)}
-                </div>
-                <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-muted">
-                  <span>
-                    Score{" "}
-                    <strong className="text-ink">
-                      {row.priority_score?.toFixed(2) ?? "—"}
-                    </strong>
-                  </span>
-                  <span>·</span>
-                  <span>
-                    Driver:{" "}
-                    <strong className="text-ink">
-                      {row.primary_driver ?? "—"}
-                    </strong>
-                  </span>
-                  {row.growth_pct !== null && (
-                    <>
+    <Tabs defaultValue="queue" className="w-full">
+      <div className="flex items-center justify-between border-b border-ink-grid px-3 py-2">
+        <span className="text-[11px] font-medium text-ink-muted">
+          Click row to filter dashboard
+        </span>
+        <TabsList>
+          <TabsTrigger value="queue">Queue</TabsTrigger>
+          <TabsTrigger value="table">Full Table</TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent value="queue" className="mt-0">
+        <ul className="divide-y divide-ink-grid">
+          {topEight.map((row) => {
+            const selected = category === row.operational_category;
+            const series = trendByCategory.get(row.operational_category) ?? [];
+            const tone = TREND_TONE[row.priority_state] ?? "#56B4E9";
+            return (
+              <li key={row.operational_category}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCategory(selected ? "(All)" : row.operational_category)
+                  }
+                  aria-pressed={selected}
+                  className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors ${
+                    selected
+                      ? "bg-accent-blue/10"
+                      : "hover:bg-ink-soft/60"
+                  }`}
+                  title={`Score ${row.priority_score?.toFixed(2) ?? "n/a"} | Driver: ${row.primary_driver ?? "n/a"} | Trend: last ${series.length} months`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-ink">
+                      {prettyCategory(row.operational_category)}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
+                      <span>
+                        Score{" "}
+                        <strong className="font-mono text-ink tabular-nums">
+                          {row.priority_score?.toFixed(2) ?? "—"}
+                        </strong>
+                      </span>
                       <span>·</span>
-                      <span>YoY {fmtSignedPct(row.growth_pct)}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Sparkline series={series} color={tone} />
-                <StatusBadge state={row.priority_state} />
-              </div>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+                      <span>
+                        Driver:{" "}
+                        <strong className="text-ink">
+                          {row.primary_driver ?? "—"}
+                        </strong>
+                      </span>
+                      {row.growth_pct !== null && (
+                        <>
+                          <span>·</span>
+                          <span className="font-mono tabular-nums">
+                            YoY {fmtSignedPct(row.growth_pct)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <Sparkline series={series} color={tone} />
+                    <StatusBadge state={row.priority_state} />
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </TabsContent>
+
+      <TabsContent value="table" className="mt-0 p-3">
+        <DataTable
+          data={allSorted}
+          columns={columns}
+          searchPlaceholder="Filter categories..."
+          exportFilename="nyc311-priority-signals.csv"
+          maxHeightClass="max-h-[340px]"
+          onRowClick={(row) =>
+            setCategory(
+              category === row.operational_category
+                ? "(All)"
+                : row.operational_category,
+            )
+          }
+          isRowSelected={(row) => category === row.operational_category}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }
