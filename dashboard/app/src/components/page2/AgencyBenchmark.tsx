@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Info, Warning } from "@phosphor-icons/react";
 import Card from "@/components/shared/Card";
@@ -21,15 +21,24 @@ import DeviationScatter from "./DeviationScatter";
 
 export default function AgencyBenchmark() {
   const { category, baselineMode, minSample } = useFilters();
+  const [showScatter, setShowScatter] = useState(false);
+
+  const effectiveCategory = useMemo(() => {
+    if (category !== "(All)") return category;
+    if (agencyBenchmark.some((r) => r.operational_category === "HOUSING_MAINTENANCE")) {
+      return "HOUSING_MAINTENANCE";
+    }
+    return agencyBenchmark[0]?.operational_category ?? "(All)";
+  }, [category]);
 
   const rows = useMemo(() => {
     return agencyBenchmark.filter((r) => {
-      if (category !== "(All)" && r.operational_category !== category)
+      if (effectiveCategory !== "(All)" && r.operational_category !== effectiveCategory)
         return false;
       if (r.closed_request_count < minSample) return false;
       return true;
     });
-  }, [category, minSample]);
+  }, [effectiveCategory, minSample]);
 
   const baseline = useMemo(() => {
     if (baselineMode === "City Median") {
@@ -38,22 +47,22 @@ export default function AgencyBenchmark() {
         value: kpiHeader.median_resolution_minutes,
       };
     }
-    if (category !== "(All)") {
+    if (effectiveCategory !== "(All)") {
       const match = agencyBenchmark.find(
-        (r) => r.operational_category === category,
+        (r) => r.operational_category === effectiveCategory,
       );
       if (match) {
         return {
-          label: `Category median · ${prettyCategory(category)}`,
+          label: `Category median · ${prettyCategory(effectiveCategory)}`,
           value: match.category_median_resolution,
         };
       }
     }
     return {
-      label: "City median (fallback — no category selected)",
+      label: "Citywide typical wait",
       value: kpiHeader.median_resolution_minutes,
     };
-  }, [baselineMode, category]);
+  }, [baselineMode, effectiveCategory]);
 
   const slowest = useMemo(() => {
     const reliable = rows.filter((r) => !r.is_low_sample);
@@ -66,12 +75,13 @@ export default function AgencyBenchmark() {
 
   const slowestIsDohmh =
     !!slowest && slowest.agency.toUpperCase().startsWith("DOHMH");
-  const ribbonText =
+  const defaultNotice =
     category === "(All)"
-      ? "Showing all categories. Pick a category in the filter bar to see workload-normalised ranking."
-      : slowest
-        ? `In ${prettyCategory(category)}, ${slowest.agency} runs the slowest at ${fmtMinutes(slowest.median_resolution_minutes)} (vs ${fmtMinutes(baseline.value)} ${baseline.label.toLowerCase()})${slowestIsDohmh ? " \u2014 treat as indicative; DOHMH data-quality caveat applies." : "."}`
-        : "No agencies meet the minimum sample threshold for the current category.";
+      ? `Defaulting to ${prettyCategory(effectiveCategory)} so agencies are compared apples-to-apples within one complaint type. `
+      : "";
+  const ribbonText = slowest
+    ? `${defaultNotice}In ${prettyCategory(effectiveCategory)}, ${slowest.agency} runs the slowest at ${fmtMinutes(slowest.median_resolution_minutes)} (vs ${fmtMinutes(baseline.value)} ${baseline.label.toLowerCase()})${slowestIsDohmh ? " \u2014 treat as indicative; DOHMH data-quality caveat applies." : "."}`
+    : `${defaultNotice}No agencies meet the minimum sample threshold for ${prettyCategory(effectiveCategory)}.`;
 
   const columns = useMemo<ColumnDef<AgencyBenchmarkRow, unknown>[]>(
     () => [
@@ -159,9 +169,9 @@ export default function AgencyBenchmark() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Page 2 — Agency Bottleneck Benchmark"
+        eyebrow="Page 2 — Agency Response Speed"
         title="Where resolution drags, controlling for workload"
-        description="Workload-normalised resolution times per agency. Pick a category to compare apples-to-apples; the city median is shown for context."
+        description="Compared within same complaint type. Pick a category to compare apples-to-apples; the city median is shown for context."
         ribbon={
           <div className="flex items-start gap-2 rounded-lg border border-state-watch/40 bg-[#FFF8EA] px-3 py-2 text-xs text-[#7a5400] dark:bg-state-watch/15 dark:text-[#ffd57e]">
             <Warning size={15} weight="fill" className="mt-0.5 shrink-0" />
@@ -211,16 +221,28 @@ export default function AgencyBenchmark() {
         </Tabs>
 
         <div className="space-y-4 lg:col-span-2">
-          <Card
-            title="Deviation distribution"
-            subtitle="Closed volume vs median resolution"
-          >
-            <DeviationScatter
-              rows={rows}
-              baselineLabel={baseline.label}
-              baselineValue={baseline.value}
-            />
-          </Card>
+          <div className="card">
+            <button
+              type="button"
+              onClick={() => setShowScatter((s) => !s)}
+              aria-expanded={showScatter}
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-ink hover:bg-ink-soft/60"
+            >
+              <span>Advanced: Volume vs. Speed Scatter</span>
+              <span className="text-xs font-normal text-ink-muted">
+                {showScatter ? "Hide" : "Show"}
+              </span>
+            </button>
+            {showScatter && (
+              <div className="border-t border-ink-grid p-4">
+                <DeviationScatter
+                  rows={rows}
+                  baselineLabel={baseline.label}
+                  baselineValue={baseline.value}
+                />
+              </div>
+            )}
+          </div>
 
           <Card
             title="Read this with care"
@@ -233,9 +255,9 @@ export default function AgencyBenchmark() {
                 average. All numbers here are medians.
               </li>
               <li>
-                <strong>Workload normalised.</strong> Agencies are compared
-                within a category, then ranked across categories using a
-                percentile rank (see methodology docs).
+                <strong>Compared within same complaint type.</strong> Agencies
+                are compared within a category, then ranked across categories
+                using a percentile rank (see methodology docs).
               </li>
               <li>
                 <strong>DOHMH caveat.</strong> Treat DOHMH resolution numbers
