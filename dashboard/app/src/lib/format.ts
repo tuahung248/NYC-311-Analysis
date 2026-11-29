@@ -72,6 +72,7 @@ export function fmtSignedPctOrMultiple(
 
 export function fmtMinutes(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (n === 0) return "Auto-closed";
   if (n >= 60 * 24) {
     const days = n / (60 * 24);
     return `${decimalFmt.format(days)} d`;

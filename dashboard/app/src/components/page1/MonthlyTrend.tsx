@@ -37,35 +37,33 @@ interface SeriesPoint {
 export default function MonthlyTrend() {
   const { topN, category, borough } = useFilters();
 
-  const { series, fastestGrowth } = useMemo(() => {
+  const { series, categories, fastestGrowth } = useMemo(() => {
     const filtered = monthlyTrend.filter((row) => {
       if (borough !== "(All)" && row.borough !== borough) return false;
       return true;
     });
 
-    const byCategory = new Map<string, SeriesPoint[]>();
+    const byCategory = new Map<string, Map<string, SeriesPoint>>();
     for (const row of filtered) {
-      const key = row.operational_category;
-      if (!byCategory.has(key)) byCategory.set(key, []);
-      const arr = byCategory.get(key)!;
-      const found = arr.find((p) => p.month === row.created_month);
+      let byMonth = byCategory.get(row.operational_category);
+      if (!byMonth) {
+        byMonth = new Map();
+        byCategory.set(row.operational_category, byMonth);
+      }
+      const found = byMonth.get(row.created_month);
       if (found) {
         found.request_count += row.request_count;
         if (row.anomaly_flag && found.anomaly === null) {
           found.anomaly = found.request_count;
         }
       } else {
-        arr.push({
+        byMonth.set(row.created_month, {
           month: row.created_month,
           request_count: row.request_count,
           rolling_3mo_avg: row.rolling_3mo_avg,
           anomaly: row.anomaly_flag ? row.request_count : null,
         });
       }
-    }
-
-    for (const arr of byCategory.values()) {
-      arr.sort((a, b) => (a.month < b.month ? -1 : 1));
     }
 
     let cats: string[];
@@ -85,8 +83,7 @@ export default function MonthlyTrend() {
     const merged = months.map((m) => {
       const point: Record<string, string | number | null> = { month: m };
       for (const c of cats) {
-        const arr = byCategory.get(c) ?? [];
-        const found = arr.find((p) => p.month === m);
+        const found = byCategory.get(c)?.get(m);
         point[c] = found ? found.request_count : null;
         point[`${c}__anom`] = found?.anomaly ?? null;
       }
@@ -103,14 +100,6 @@ export default function MonthlyTrend() {
       fastestGrowth: fast,
     };
   }, [borough, category, topN]);
-
-  const cats =
-    category !== "(All)"
-      ? [category]
-      : [...pareto]
-          .sort((a, b) => b.request_count - a.request_count)
-          .slice(0, topN)
-          .map((r) => r.operational_category);
 
   return (
     <div className="space-y-2">
@@ -185,7 +174,7 @@ export default function MonthlyTrend() {
               wrapperStyle={{ fontSize: 11 }}
               formatter={(v) => prettyCategory(String(v))}
             />
-            {cats.map((c, i) => (
+            {categories.map((c, i) => (
               <Line
                 key={c}
                 type="monotone"
@@ -198,7 +187,7 @@ export default function MonthlyTrend() {
                 connectNulls
               />
             ))}
-            {cats.map((c, i) => (
+            {categories.map((c, i) => (
               <Scatter
                 key={`${c}-anom`}
                 name={`${c} anomaly`}

@@ -5,8 +5,25 @@ import { useFilters } from "@/context/FilterContext";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import DataTable from "@/components/ui/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { fmtPct, fmtSignedPct, prettyCategory } from "@/lib/format";
+import { fmtMinutes, fmtPct, fmtSignedPct, prettyCategory } from "@/lib/format";
 import type { PrioritySignalRow, PriorityState } from "@/types/dashboard";
+
+function formatDriverMetric(row: PrioritySignalRow): string {
+  switch (row.primary_driver) {
+    case "Backlog":
+      return `${fmtPct(row.backlog_ratio)} open`;
+    case "Growth":
+      return `${fmtSignedPct(row.growth_pct)} YoY`;
+    case "Delay":
+      return `${fmtMinutes(row.latest_median_resolution)} wait`;
+    case "Equity":
+      return row.equity_gap_pct !== null
+        ? `${fmtSignedPct(row.equity_gap_pct, 1, false)} gap`
+        : "Equity";
+    default:
+      return row.primary_driver ?? "—";
+  }
+}
 
 const STATE_RANK: Record<PriorityState, number> = {
   Critical: 0,
@@ -109,13 +126,17 @@ export default function PriorityPanel() {
   }, [borough]);
 
   const allSorted = useMemo(() => {
-    return [...prioritySignals].sort((a, b) => {
+    const filtered =
+      category === "(All)"
+        ? prioritySignals
+        : prioritySignals.filter((r) => r.operational_category === category);
+    return [...filtered].sort((a, b) => {
       const sa = STATE_RANK[a.priority_state] ?? 9;
       const sb = STATE_RANK[b.priority_state] ?? 9;
       if (sa !== sb) return sa - sb;
       return (b.priority_score ?? -Infinity) - (a.priority_score ?? -Infinity);
     });
-  }, []);
+  }, [category]);
 
   const topEight = useMemo(() => allSorted.slice(0, 8), [allSorted]);
 
@@ -136,11 +157,11 @@ export default function PriorityPanel() {
         cell: ({ row }) => <StatusBadge state={row.original.priority_state} />,
       },
       {
-        accessorKey: "priority_score",
-        header: "Score",
+        accessorKey: "priority_percentile",
+        header: "Urgency",
         cell: ({ row }) => (
           <span className="font-mono">
-            {row.original.priority_score?.toFixed(2) ?? "—"}
+            {Math.round((row.original.priority_percentile ?? 0) * 100)}
           </span>
         ),
       },
@@ -215,7 +236,7 @@ export default function PriorityPanel() {
                       ? "bg-accent-blue/10"
                       : "hover:bg-ink-soft/60"
                   }`}
-                  title={`Score ${row.priority_score?.toFixed(2) ?? "n/a"} | Driver: ${row.primary_driver ?? "n/a"} | Trend: last ${series.length} months`}
+                  title={`Urgency ${Math.round((row.priority_percentile ?? 0) * 100)}/100 | Driver: ${formatDriverMetric(row)} | Trend: last ${series.length} months`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-ink">
@@ -223,16 +244,15 @@ export default function PriorityPanel() {
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
                       <span>
-                        Score{" "}
+                        Urgency{" "}
                         <strong className="font-mono text-ink tabular-nums">
-                          {row.priority_score?.toFixed(2) ?? "—"}
+                          {Math.round((row.priority_percentile ?? 0) * 100)}/100
                         </strong>
                       </span>
                       <span>·</span>
                       <span>
-                        Driver:{" "}
                         <strong className="text-ink">
-                          {row.primary_driver ?? "—"}
+                          {formatDriverMetric(row)}
                         </strong>
                       </span>
                       {row.growth_pct !== null && (

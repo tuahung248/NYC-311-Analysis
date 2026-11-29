@@ -19,8 +19,6 @@ const DEFAULT_STATE: FilterState = {
   baselineMode: "Category Median",
   topN: 5,
   minSample: 100,
-  dateStart: "2022-01-01",
-  dateEnd: "2024-12-01",
 };
 
 interface FilterContextValue extends FilterState {
@@ -29,8 +27,6 @@ interface FilterContextValue extends FilterState {
   setBaselineMode: (m: FilterState["baselineMode"]) => void;
   setTopN: (n: number) => void;
   setMinSample: (n: number) => void;
-  setDateStart: (d: string) => void;
-  setDateEnd: (d: string) => void;
   reset: () => void;
 }
 
@@ -61,14 +57,6 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     (minSample: number) => setState((s) => ({ ...s, minSample })),
     [],
   );
-  const setDateStart = useCallback(
-    (dateStart: string) => setState((s) => ({ ...s, dateStart })),
-    [],
-  );
-  const setDateEnd = useCallback(
-    (dateEnd: string) => setState((s) => ({ ...s, dateEnd })),
-    [],
-  );
   const reset = useCallback(() => setState(DEFAULT_STATE), []);
 
   const value = useMemo<FilterContextValue>(
@@ -79,8 +67,6 @@ export function FilterProvider({ children }: { children: ReactNode }) {
       setBaselineMode,
       setTopN,
       setMinSample,
-      setDateStart,
-      setDateEnd,
       reset,
     }),
     [
@@ -90,8 +76,6 @@ export function FilterProvider({ children }: { children: ReactNode }) {
       setBaselineMode,
       setTopN,
       setMinSample,
-      setDateStart,
-      setDateEnd,
       reset,
     ],
   );
