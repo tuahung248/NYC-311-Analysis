@@ -5,7 +5,7 @@ import Card from "@/components/shared/Card";
 import FilterBar from "@/components/shared/FilterBar";
 import PageHeader from "@/components/shared/PageHeader";
 import { useFilters } from "@/context/FilterContext";
-import { kpiHeader, prioritySignals } from "@/data";
+import { kpiBySlice, kpiHeader, prioritySignals } from "@/data";
 import {
   fmtCompact,
   fmtHours,
@@ -20,9 +20,46 @@ import PriorityPanel from "./PriorityPanel";
 import CalloutsRow from "./CalloutsRow";
 
 export default function ExecutiveTriage() {
-  const kpi = kpiHeader;
   const { category, borough } = useFilters();
-  const filterActive = category !== "(All)" || borough !== "(All)";
+
+  const kpi = useMemo(() => {
+    if (category === "(All)" && borough === "(All)") {
+      return {
+        total_complaints: kpiHeader.total_complaints,
+        closure_rate: kpiHeader.closure_rate,
+        median_resolution_hours: kpiHeader.median_resolution_hours,
+        current_open_complaints: kpiHeader.current_open_complaints,
+        backlog_growth_pct: kpiHeader.backlog_growth_pct,
+        category_count: kpiHeader.category_count,
+      };
+    }
+    const matching = kpiBySlice.filter(
+      (r) =>
+        (category === "(All)" || r.operational_category === category) &&
+        (borough === "(All)" || r.borough === borough),
+    );
+    const total = matching.reduce((s, r) => s + r.total_complaints, 0);
+    const closed = matching.reduce((s, r) => s + r.closed_complaints, 0);
+    const curOpen = matching.reduce((s, r) => s + r.current_open_complaints, 0);
+    const priorOpen = matching.reduce((s, r) => s + r.prior_open_complaints, 0);
+    const weightedMin =
+      closed > 0
+        ? matching.reduce(
+            (s, r) => s + (r.median_resolution_minutes ?? 0) * r.closed_complaints,
+            0,
+          ) / closed
+        : 0;
+    return {
+      total_complaints: total,
+      closure_rate: total > 0 ? closed / total : 0,
+      median_resolution_hours: weightedMin / 60,
+      current_open_complaints: curOpen,
+      backlog_growth_pct:
+        priorOpen > 0 ? (curOpen - priorOpen) / priorOpen : null,
+      category_count: new Set(matching.map((r) => r.operational_category)).size,
+    };
+  }, [category, borough]);
+
   const backlogTrend =
     kpi.backlog_growth_pct === null
       ? "flat"
@@ -79,15 +116,6 @@ export default function ExecutiveTriage() {
       </Card>
 
       <FilterBar show={{ category: true, borough: true, topN: true }} />
-
-      {filterActive && (
-        <p className="rounded-md border border-ink-grid bg-ink-soft px-3 py-2 text-xs text-ink-muted">
-          Monthly trend is scoped to your selection. Priority signals list
-          filters by category (its urgency stays citywide — not borough-broken
-          out). KPI cards, Top Complaint Drivers, and Callouts stay citywide —
-          that data isn&apos;t broken out by category/borough yet.
-        </p>
-      )}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard

@@ -1,4 +1,5 @@
 import kpiHeaderRaw from "./kpiHeader.json";
+import kpiBySliceRaw from "./kpiBySlice.json";
 import paretoRaw from "./pareto.json";
 import prioritySignalsRaw from "./prioritySignals.json";
 import priorityCalloutsRaw from "./priorityCallouts.json";
@@ -9,6 +10,7 @@ import qaSummaryRaw from "./qaSummary.json";
 
 import type {
   KpiHeader,
+  KpiSliceRow,
   ParetoRow,
   PrioritySignalRow,
   PriorityCallout,
@@ -19,6 +21,7 @@ import type {
 } from "@/types/dashboard";
 
 export const kpiHeader = (kpiHeaderRaw as unknown as KpiHeader[])[0];
+export const kpiBySlice = kpiBySliceRaw as unknown as KpiSliceRow[];
 export const pareto = paretoRaw as unknown as ParetoRow[];
 export const prioritySignals = prioritySignalsRaw as unknown as PrioritySignalRow[];
 export const priorityCallouts = priorityCalloutsRaw as unknown as PriorityCallout[];
